@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Monitor de Sensores - SSE</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f4f8;
+            padding: 30px;
+        }
+        h1 { color: #333; }
+        #status {
+            margin-bottom: 20px;
+            font-weight: bold;
+            padding: 8px 16px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+        .conectado    { background-color: #d4edda; color: #155724; }
+        .conectando   { background-color: #fff3cd; color: #856404; }
+        .reconectando { background-color: #f8d7da; color: #721c24; }
+        .cards {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            min-width: 200px;
+        }
+        .card h2 {
+            margin-top: 0;
+            color: #555;
+            text-transform: uppercase;
+            font-size: 14px;
+        }
+        .temperatura {
+            font-size: 42px;
+            font-weight: bold;
+            color: #e74c3c;
+        }
+        .horario {
+            font-size: 12px;
+            color: #999;
+            margin-top: 8px;
+        }
+        #total { margin-top: 20px; color: #666; }
+    </style>
+</head>
+<body>
+
+    <h1>Monitor de Sensores de Temperatura</h1>
+
+    <div id="status" class="conectando">Conectando...</div>
+
+    <div class="cards">
+        <div class="card">
+            <h2>Sala</h2>
+            <div class="temperatura" id="temp-sala">--</div>
+            <div class="horario" id="hora-sala">Aguardando...</div>
+        </div>
+        <div class="card">
+            <h2>Server</h2>
+            <div class="temperatura" id="temp-server">--</div>
+            <div class="horario" id="hora-server">Aguardando...</div>
+        </div>
+        <div class="card">
+            <h2>Externo</h2>
+            <div class="temperatura" id="temp-externo">--</div>
+            <div class="horario" id="hora-externo">Aguardando...</div>
+        </div>
+    </div>
+
+    <p id="total">Total de eventos recebidos: <strong id="contador">0</strong></p>
+
+    <script>
+        let contador = 0;
+        const statusEl  = document.getElementById('status');
+        const contadorEl = document.getElementById('contador');
+
+        const source = new EventSource('/api/sensores/stream');
+
+        source.onopen = function () {
+            statusEl.textContent = 'Conectado';
+            statusEl.className = 'conectado';
+        };
+
+        source.addEventListener('temperatura', function (event) {
+            const dados = JSON.parse(event.data);
+            const sensor = dados.sensor;
+
+            document.getElementById('temp-' + sensor).textContent =
+                dados.valor.toFixed(1) + ' °C';
+
+            const data = new Date(dados.timestamp);
+            document.getElementById('hora-' + sensor).textContent =
+                'Atualizado às ' + data.toLocaleTimeString('pt-BR');
+
+            contador++;
+            contadorEl.textContent = contador;
+        });
+
+        source.onerror = function () {
+            statusEl.textContent = 'Reconectando...';
+            statusEl.className = 'reconectando';
+        };
+    </script>
+
+</body>
+</html>
